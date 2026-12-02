@@ -3,9 +3,11 @@
 
 #include <QMainWindow>
 #include <QString>
+#include <QResizeEvent>
 
 class QStackedWidget;
 class QLineEdit;
+class QPushButton;
 class QTableView;
 class QSqlTableModel;
 class QSqlQueryModel;
@@ -29,9 +31,13 @@ private slots:
     void onSearch();           // 通用查询（QSqlQueryModel）
     void onShowAll();          // 显示全部患者
 
+protected:
+    void resizeEvent(QResizeEvent *event) override;  // 窗口缩放时界面元素等比适配
+
 private:
     void buildLoginPage();
     void buildManagePage();
+    void applyUiScale();       // 按当前窗口尺寸等比设置卡片宽度与各控件字号
     void setupPatientModel();
     void applyPatientModel();  // 应用患者表模型（隐藏ID列、设置代理、列宽）
     void refreshPatientView(); // 增删改后刷新视图
@@ -39,9 +45,16 @@ private:
     QStackedWidget *m_stack = nullptr;
 
     // 登录页
-    QWidget   *m_loginPage = nullptr;
-    QLineEdit *m_userEdit  = nullptr;
-    QLineEdit *m_pwdEdit   = nullptr;
+    QWidget     *m_loginPage  = nullptr;
+    QWidget     *m_loginCard  = nullptr;
+    QLabel      *m_loginTitle = nullptr;
+    QLabel      *m_loginSub   = nullptr;
+    QLabel      *m_userLabel  = nullptr;
+    QLabel      *m_pwdLabel   = nullptr;
+    QLabel      *m_loginDev   = nullptr;
+    QLineEdit   *m_userEdit   = nullptr;
+    QLineEdit   *m_pwdEdit    = nullptr;
+    QPushButton *m_loginBtn   = nullptr;
 
     // 管理页
     QWidget        *m_managePage = nullptr;

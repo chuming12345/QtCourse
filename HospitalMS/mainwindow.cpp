@@ -28,6 +28,10 @@
 #include <QStatusBar>
 #include <QDate>
 #include <QVariant>
+#include <QFont>
+#include <QToolButton>
+#include <QApplication>
+#include <QLayout>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -47,6 +51,8 @@ MainWindow::MainWindow(QWidget *parent)
     m_statusLabel = new QLabel("开发者：邬婧文    学号：2024414300230", this);
     statusBar()->addPermanentWidget(m_statusLabel);
     statusBar()->showMessage("请先登录");
+
+    applyUiScale();   // 首次进入即按当前窗口尺寸设定字号（初始字号更大、后续随窗口放大）
 }
 
 MainWindow::~MainWindow()
@@ -62,12 +68,14 @@ void MainWindow::buildLoginPage()
     m_loginPage->setObjectName("loginPage");
     m_loginPage->setStyleSheet("QWidget#loginPage{background:#eef3fb;}");
 
-    QLabel *title = new QLabel("医院诊疗系统");
-    title->setAlignment(Qt::AlignCenter);
-    title->setStyleSheet("font-size:28px;font-weight:bold;color:#2b5fd9;");
-    QLabel *sub = new QLabel("用户信息管理 · 登录");
-    sub->setAlignment(Qt::AlignCenter);
-    sub->setStyleSheet("color:#6b7280;font-size:14px;");
+    // 字号不再写死在样式表里，统一由 applyUiScale() 按窗口尺寸动态设置
+    m_loginTitle = new QLabel("医院诊疗系统");
+    m_loginTitle->setAlignment(Qt::AlignCenter);
+    m_loginSub = new QLabel("用户信息管理 · 登录");
+    m_loginSub->setAlignment(Qt::AlignCenter);
+
+    m_userLabel = new QLabel("用户名");
+    m_pwdLabel = new QLabel("密码");
 
     m_userEdit = new QLineEdit;
     m_userEdit->setPlaceholderText("请输入用户名（admin）");
@@ -75,44 +83,112 @@ void MainWindow::buildLoginPage()
     m_pwdEdit->setPlaceholderText("请输入密码（123456）");
     m_pwdEdit->setEchoMode(QLineEdit::Password);
 
-    QPushButton *loginBtn = new QPushButton("登  录");
-    loginBtn->setStyleSheet(
-        "QPushButton{background:#2b5fd9;color:#fff;border-radius:6px;padding:9px;font-size:15px;}"
-        "QPushButton:hover{background:#1e4bb8;}");
-    connect(loginBtn, &QPushButton::clicked, this, &MainWindow::onLogin);
+    m_loginBtn = new QPushButton("登  录");
+    connect(m_loginBtn, &QPushButton::clicked, this, &MainWindow::onLogin);
     connect(m_pwdEdit, &QLineEdit::returnPressed, this, &MainWindow::onLogin);
 
-    QLabel *dev = new QLabel("开发者：邬婧文    学号：2024414300230");
-    dev->setAlignment(Qt::AlignCenter);
-    dev->setStyleSheet("color:#9aa4b2;font-size:12px;");
+    m_loginDev = new QLabel("开发者：邬婧文    学号：2024414300230");
+    m_loginDev->setAlignment(Qt::AlignCenter);
 
-    QWidget *card = new QWidget;
-    card->setMaximumWidth(360);
-    card->setStyleSheet("QWidget{background:#ffffff;border-radius:10px;}");
-    QVBoxLayout *cardLay = new QVBoxLayout(card);
+    m_loginCard = new QWidget;
+    m_loginCard->setStyleSheet("QWidget{background:#ffffff;border-radius:10px;}");
+    QVBoxLayout *cardLay = new QVBoxLayout(m_loginCard);
     cardLay->setContentsMargins(28, 28, 28, 28);
     cardLay->setSpacing(12);
-    cardLay->addWidget(title);
-    cardLay->addWidget(sub);
+    cardLay->addWidget(m_loginTitle);
+    cardLay->addWidget(m_loginSub);
     cardLay->addSpacing(6);
-    cardLay->addWidget(new QLabel("用户名"));
+    cardLay->addWidget(m_userLabel);
     cardLay->addWidget(m_userEdit);
-    cardLay->addWidget(new QLabel("密码"));
+    cardLay->addWidget(m_pwdLabel);
     cardLay->addWidget(m_pwdEdit);
     cardLay->addSpacing(4);
-    cardLay->addWidget(loginBtn);
-    cardLay->addWidget(dev);
+    cardLay->addWidget(m_loginBtn);
+    cardLay->addWidget(m_loginDev);
 
     QVBoxLayout *outer = new QVBoxLayout(m_loginPage);
     outer->addStretch();
     QHBoxLayout *row = new QHBoxLayout;
     row->addStretch();
-    row->addWidget(card);
+    row->addWidget(m_loginCard);
     row->addStretch();
     outer->addLayout(row);
     outer->addStretch();
 
     m_stack->addWidget(m_loginPage);
+}
+
+// ---------------------------------------------------------------------------
+// 界面自适应：窗口缩放时，登录卡片、字号、表格行高同步等比变化
+// ---------------------------------------------------------------------------
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    applyUiScale();
+}
+
+void MainWindow::applyUiScale()
+{
+    // 以默认窗口 1000×640 为基准，取宽高比例的较小值，保证整体协调
+    const double scale = qBound(0.75, qMin(width() / 1000.0, height() / 640.0), 3.0);
+
+    // 1) 登录卡片宽度与边距随窗口等比变化（初始即比原来更宽，字更大）
+    if (m_loginCard) {
+        m_loginCard->setFixedWidth(qMax(360, int(470 * scale)));
+        if (QLayout *lay = m_loginCard->layout())
+            lay->setContentsMargins(int(28 * scale), int(28 * scale),
+                                    int(28 * scale), int(28 * scale));
+    }
+
+    // 2) 登录页各元素字号：基准值 × scale（初始界面比原先更醒目）
+    const int titlePx = qBound(22, int(34 * scale), 72);
+    const int subPx   = qBound(12, int(17 * scale), 36);
+    const int textPx  = qBound(12, int(16 * scale), 32);
+    const int inputPx = qBound(13, int(17 * scale), 34);
+    const int btnPx   = qBound(13, int(19 * scale), 38);
+    const int devPx   = qBound(10, int(13 * scale), 26);
+
+    if (m_loginTitle)
+        m_loginTitle->setStyleSheet(QString("font-size:%1px;font-weight:bold;color:#2b5fd9;").arg(titlePx));
+    if (m_loginSub)
+        m_loginSub->setStyleSheet(QString("color:#6b7280;font-size:%1px;").arg(subPx));
+    if (m_userLabel)
+        m_userLabel->setStyleSheet(QString("font-size:%1px;").arg(textPx));
+    if (m_pwdLabel)
+        m_pwdLabel->setStyleSheet(QString("font-size:%1px;").arg(textPx));
+    if (m_loginDev)
+        m_loginDev->setStyleSheet(QString("color:#9aa4b2;font-size:%1px;").arg(devPx));
+    if (m_loginBtn)
+        m_loginBtn->setStyleSheet(
+            QString("QPushButton{background:#2b5fd9;color:#fff;border-radius:6px;"
+                    "padding:%1px;font-size:%2px;}QPushButton:hover{background:#1e4bb8;}")
+                .arg(int(9 * scale)).arg(btnPx));
+
+    QFont f = QApplication::font();
+    f.setPixelSize(inputPx);
+    if (m_userEdit) m_userEdit->setFont(f);
+    if (m_pwdEdit)  m_pwdEdit->setFont(f);
+
+    // 3) 管理页：工具栏、查询框、表格、状态栏字体与行高同步缩放
+    QFont uiFont = QApplication::font();
+    uiFont.setPixelSize(qBound(12, int(14 * scale), 30));
+    if (m_toolBar) {
+        m_toolBar->setFont(uiFont);
+        for (QToolButton *b : m_toolBar->findChildren<QToolButton *>())
+            b->setFont(uiFont);
+        for (QLabel *lb : m_toolBar->findChildren<QLabel *>())
+            lb->setFont(uiFont);
+    }
+    if (m_searchEdit) m_searchEdit->setFont(uiFont);
+    if (m_view) {
+        m_view->setFont(uiFont);
+        if (m_view->horizontalHeader()) m_view->horizontalHeader()->setFont(uiFont);
+        if (m_view->verticalHeader()) {
+            m_view->verticalHeader()->setFont(uiFont);
+            m_view->verticalHeader()->setDefaultSectionSize(qBound(24, int(30 * scale), 60));
+        }
+    }
+    if (m_statusLabel) m_statusLabel->setFont(uiFont);
 }
 
 // ---------------------------------------------------------------------------

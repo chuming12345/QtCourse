@@ -132,21 +132,21 @@ void MainWindow::applyUiScale()
     // 以默认窗口 1000×640 为基准，取宽高比例的较小值，保证整体协调
     const double scale = qBound(0.75, qMin(width() / 1000.0, height() / 640.0), 3.0);
 
-    // 1) 登录卡片宽度与边距随窗口等比变化（初始即比原来更宽，字更大）
+    // 1) 登录卡片宽度与边距随窗口等比变化（初始即明显更宽，字更大）
     if (m_loginCard) {
-        m_loginCard->setFixedWidth(qMax(360, int(470 * scale)));
+        m_loginCard->setFixedWidth(qBound(420, int(560 * scale), 1100));
         if (QLayout *lay = m_loginCard->layout())
-            lay->setContentsMargins(int(28 * scale), int(28 * scale),
-                                    int(28 * scale), int(28 * scale));
+            lay->setContentsMargins(int(34 * scale), int(34 * scale),
+                                    int(34 * scale), int(34 * scale));
     }
 
-    // 2) 登录页各元素字号：基准值 × scale（初始界面比原先更醒目）
-    const int titlePx = qBound(22, int(34 * scale), 72);
-    const int subPx   = qBound(12, int(17 * scale), 36);
-    const int textPx  = qBound(12, int(16 * scale), 32);
-    const int inputPx = qBound(13, int(17 * scale), 34);
-    const int btnPx   = qBound(13, int(19 * scale), 38);
-    const int devPx   = qBound(10, int(13 * scale), 26);
+    // 2) 登录页各元素字号：基准值 × scale（整体基准上调约 30%，初始更醒目）
+    const int titlePx = qBound(28, int(44 * scale), 100);
+    const int subPx   = qBound(16, int(22 * scale), 48);
+    const int textPx  = qBound(16, int(21 * scale), 44);
+    const int inputPx = qBound(17, int(22 * scale), 46);
+    const int btnPx   = qBound(17, int(25 * scale), 50);
+    const int devPx   = qBound(13, int(17 * scale), 34);
 
     if (m_loginTitle)
         m_loginTitle->setStyleSheet(QString("font-size:%1px;font-weight:bold;color:#2b5fd9;").arg(titlePx));
@@ -162,7 +162,7 @@ void MainWindow::applyUiScale()
         m_loginBtn->setStyleSheet(
             QString("QPushButton{background:#2b5fd9;color:#fff;border-radius:6px;"
                     "padding:%1px;font-size:%2px;}QPushButton:hover{background:#1e4bb8;}")
-                .arg(int(9 * scale)).arg(btnPx));
+                .arg(int(12 * scale)).arg(btnPx));
 
     QFont f = QApplication::font();
     f.setPixelSize(inputPx);
@@ -171,7 +171,7 @@ void MainWindow::applyUiScale()
 
     // 3) 管理页：工具栏、查询框、表格、状态栏字体与行高同步缩放
     QFont uiFont = QApplication::font();
-    uiFont.setPixelSize(qBound(12, int(14 * scale), 30));
+    uiFont.setPixelSize(qBound(15, int(18 * scale), 38));
     if (m_toolBar) {
         m_toolBar->setFont(uiFont);
         for (QToolButton *b : m_toolBar->findChildren<QToolButton *>())
@@ -185,7 +185,7 @@ void MainWindow::applyUiScale()
         if (m_view->horizontalHeader()) m_view->horizontalHeader()->setFont(uiFont);
         if (m_view->verticalHeader()) {
             m_view->verticalHeader()->setFont(uiFont);
-            m_view->verticalHeader()->setDefaultSectionSize(qBound(24, int(30 * scale), 60));
+            m_view->verticalHeader()->setDefaultSectionSize(qBound(30, int(38 * scale), 76));
         }
     }
     if (m_statusLabel) m_statusLabel->setFont(uiFont);
